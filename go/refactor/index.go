@@ -213,8 +213,8 @@ type Builder struct {
 	Root     string
 	Config   Config
 	Launcher Launcher // 解決済みの flixlint の起こし方
-	FlixJar  string // 解決済みの flix.jar（空なら flixlint に任せる）
-	FlixHint string // flix.jar の版が flix.toml と違う時の直し方（索引が落ちた時に出す）
+	FlixJar  string   // 解決済みの flix.jar（空なら flixlint に任せる）
+	FlixHint string   // flix.jar の版が flix.toml と違う時の直し方（索引が落ちた時に出す）
 	Run      Runner
 	Log      io.Writer
 	Rebuild  bool // 鍵が同じでも作り直す
