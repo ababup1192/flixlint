@@ -84,3 +84,49 @@ worktree は `/Users/abab/Desktop/flixlint-goport`、branch は `ababup1192/go-l
 - CI は動かしていない（push が無い）。YAML は ruby の YAML で構文だけ確かめた。pwsh の step は未実行（Windows が無い）。
 
 残り: 次の担当は engine の段 6 と、上の「次の段」の 3・4（測り）。CI の初回の赤は push 後に見る（特に pwsh の step と macos の job）。
+
+## 担当 3 の追記（engine の段 6 と測り）
+
+engine の worktree は `/Users/abab/Desktop/fge-flixlint-go`、branch は `flixlint-go-launcher`（起点は main の 630edcf14）。**main へ入れていない・push していない。**
+flixlint 側の worktree には手を入れていない（この追記だけ）。
+
+### engine 側の入口（済み）
+
+- `go/main.go`: registry の前で `args[0] == "flixlint"` を拾い `flixlintentry.Main(args[1:])`（`go/internal/flixlintentry/entry.go`。`--home DIR` 必須・`--java PATH` を先頭だけ読んで外し、
+  `launch.Run`。signal の送り直しは reraise_unix/windows）。`--list` には出さない。
+- `go/internal/flixlintpin/pin.go` の `Cmd(self, home, engine)`: `[self flixlint --home HOME (--java 絶対パス)]`。java は `javacmd.Resolve(engine)`。
+  `LintFlixlint`（`internal/launcher/flixlint.go`）も `useEngineFlixlint`（`cmd_refactor.go`）もこれで子を起こす。`PATH=` を足す `flixlint-prepare` の行と `withEnv` は無くなった。
+- `useEngineFlixlint` は `FGE_FLIXLINT`・`FLIXLINT_SHIM` を Setenv しない。`engineFlixlint`（`refactor.Launcher`）と `engineFlixlintShim` を package 変数に置き、
+  `refactor.Options.Launcher`（`cmdRefactorRun`・ソースツリーの `runTreeRefactor`）と `findFlixlint`（`cmd_refactor_patterns.go`）が読む。
+- `hooks.FlixlintDir(r, version)`（呼び手は prepareFlixlint・flixlintpin.ShimJar・fgeinstall/seed.go に `launch.Version` を渡す）。stageengine/seed.go の同梱の確かめと
+  fgeinstall の seed の `from` も `launch.Version` の置き場を見る（Makefile の bundle-flixlint は元から `FLIXLINT_DIR` の親の名前＝この版で書く）。clone する tag も `"v" + launch.Version`。
+- `bin/refactor-smoke.sh` の flixlint の 1 本は `bin/fge-go flixlint --home "$FLIXLINT_DIR" …` に替えた（bin/flixlint の sh は engine からは起こさない）。
+- `go/go.mod` に `replace github.com/ababup1192/flixlint/go => /Users/abab/Desktop/flixlint-goport/go`（**merge 前に外して `go get …@v0.10.0`**）。
+
+### 作業中の版の扱い（commit していない・手元だけの物）
+
+- hooks.json は触っていない（`flixlintVersion` は 0.9.2・shim の jar の名前と sha256 もそのまま）。shim の jar は 0.9.2 から中身が変わらない。
+- 置き場は `launch.Version`（0.10.0）なので、手元では `~/.cache/fge-flixlint/0.10.0/` に **0.9.2 の shim の jar の写し** と **`src` → flixlint の worktree への symlink** を置いた
+  （release が無い間の `--home`。sha256 は hooks.json の値と合う。clone も download も走らない）。消すと `flixlint-prepare` が v0.10.0 の tag を取りに行って止まる。
+- **版の照合（hooks.json の `flixlintVersion` ≠ `launch.Version` で `flixlint-prepare` を止める 1 行）と、それを見る go test は、まだ入れていない**:
+  今入れると hooks.json が 0.9.2 のままの間は全部止まる。release の版上げの commit で一緒に入れる（下の手順）。
+
+### release の時にする手順（engine の別 branch・人の了承の後）
+
+1. flixlint で `v0.10.0` と `go/v0.10.0` を同じ commit に打って push（計画 §7）。release の `flixlint-shim-0.80.0.jar` の sha256 を取り直す。
+2. engine で `go/go.mod` の `replace` を消し、`cd go && go get github.com/ababup1192/flixlint/go@v0.10.0`（go.sum が付く）。
+3. hooks.json の `flixlint.flixlintVersion` を `0.10.0`、`shimSha256` を release の jar の値へ。**同じ commit** で:
+   - `go/cmd_flixlint.go` の `prepareFlixlint` に「`*sv.FlixlintVersion != launch.Version` なら
+     `hooks.json の flixlint.flixlintVersion（X）が fge-go の flixlint（Y）と違います。engine 側で make engine-upgrade（または sync-agents）を流して hooks.json を上げてください` で止まる」を足す。
+   - `go/internal/flixlintpin` に test: `bin/lint-rules/hooks.json` の `flixlintVersion == launch.Version`。
+4. 手元の `~/.cache/fge-flixlint/0.10.0/` を消し、`make status` → `go test ./...`・`make refactor-smoke`・`make lint ONLY=template-rules`・`make new-game-check`・
+   mac の bash 3.2（`/usr/bin:/bin` ＋ java と go の symlink だけの dir）で lint-flixlint と refactor の索引を 1 回ずつ。
+
+### 確かめた事（engine の worktree・commit 時点）
+
+`go test ./...`（engine 全部）緑・`make refactor-smoke` 全部通った・`make lint`（既定の束）OK・`make lint ONLY=template-rules` OK（30 秒）・`make new-game-check` 通った・
+bash 3.2 だけの PATH（`build/b32` の java と go の symlink ＋ `/usr/bin:/bin`）で templates/hd2d-starter の `make lint-flixlint` と engine の `bin/fge refactor search --rebuild`（resolved の索引）が通った。
+
+### 測り（偽の java の下・中央値・捨て 3 回＋20 回・M 系 Mac）
+
+測りの数は engine 担当の報告にまとめた（このメモの計画 §6 の表の「後」の欄）。
