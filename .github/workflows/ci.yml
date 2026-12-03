@@ -14,6 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # WhyNot: go を runner 付属の物に任せない。bin/flixlint の go build が古い go で GOTOOLCHAIN=auto の取りに行きになる。
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go/go.mod
+
+      - name: make test-go
+        run: make test-go
+
       # WhyNot: setup-java を scala-cli-setup より後に置く。scala-cli-setup は自分の JDK 17 を
       # JAVA_HOME に入れるので、先に置くとコンパイラ（Flix 0.78 は 21 が要る）がその 17 で動く。
       - uses: VirtusLab/scala-cli-setup@v1.17.1
@@ -82,6 +90,10 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go/go.mod
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -114,3 +126,65 @@ jobs:
           }
           check examples rules.flix 1 expected-examples.txt
           check test/fixture rules/rules.flix 1 expected.txt
+
+      # bin/flixlint（sh）を通らず、組んだ exe を PowerShell から直に呼ぶ。MSYS がパスを変換する Git Bash の上の step と、
+      # 変換の無いこちらで同じ報告になる事（どちらも Windows の Go が読む字は C:\... のまま）。
+      - name: fixture と examples を、exe を pwsh から直に呼んで lint する
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ws = $env:GITHUB_WORKSPACE
+          $exe = Join-Path $ws 'build\go\flixlint.exe'
+          if (-not (Test-Path $exe)) { Push-Location (Join-Path $ws 'go'); go build -o $exe ./cmd/flixlint; Pop-Location }
+          $jar = Join-Path $ws 'flix.jar'
+          $shim = Join-Path $ws 'build\flixlint-shim.jar'
+          function Check($dir, $rules, $expected) {
+            Push-Location (Join-Path $ws $dir)
+            $out = & $exe --flix-jar $jar --shim $shim --rules $rules --today 2026-09-19 --stage resolved `
+              --build-dir (Join-Path $ws ('build\pwsh-' + (Split-Path $dir -Leaf))) src
+            $code = $LASTEXITCODE
+            Pop-Location
+            if ($code -ne 1) { throw "$dir/${rules}: expected exit 1, got $code`n$out" }
+            $want = (Get-Content -Raw (Join-Path $ws "test\$expected")) -replace "`r`n", "`n"
+            $got = (($out -join "`n") + "`n")
+            if ($got -ne $want) { throw "$dir/${rules}: the report differs from test/$expected`n$got" }
+          }
+          Check 'examples' 'rules.flix' 'expected-examples.txt'
+          Check 'test\fixture' 'rules\rules.flix' 'expected.txt'
+
+  # Unix の道具（bash・shasum・sed）に頼らず Go だけで動く事を、bash 3.2 の入った macOS で見る。
+  # WhyNot: test/run.sh は流さない。bash の配列で書かれていて 3.2 の下では流せず、macOS の runner は時間が約 10 倍に数えられる。
+  macos:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go/go.mod
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: shim
+          path: build
+
+      - name: Read the Flix version from flix.toml
+        id: flix
+        run: echo "version=$(sed -n 's/^flix *= *"\(.*\)"/\1/p' flix.toml)" >> "$GITHUB_OUTPUT"
+
+      - name: Download flix.jar
+        run: |
+          curl -fsSL -o flix.jar \
+            "https://github.com/flix/flix/releases/download/v${{ steps.flix.outputs.version }}/flix.jar"
+
+      - name: go test
+        run: cd go && go test ./...
+
+      - name: bash を外した PATH で fixture を resolved で lint する
+        run: test/check-nobash.sh "$PWD/flix.jar" "$PWD/build/flixlint-shim.jar"

@@ -316,6 +316,7 @@ OS ごとに字を合わせる部品は作らない。ずれて起きるのは�
 | java が signal で落ちると bash も同じ signal で落ち直す | library の Run は 128+n を返す。cmd/flixlint は自分が signal を受けた時だけ同じ signal を自分に送り直す | 呼び手（make・heavy）からの見え方を bash に近づける。engine からは子のプロセスとして同じに見える |
 | `--java-opts` を引用無しで展開（glob も効く） | 空白で割るだけ（`strings.Fields`）。glob はしない | 旗に `*` を書く人はいない。glob が効く方が事故 |
 | shim を組む時、相対の `--flix-jar` は `cd $here` の後で読まれて組めない | Dir から解いた絶対パスを渡す | bash の不具合 |
+| shim を組む時に渡す flix.jar（build-jar の引数）も | 同じく Dir から解いた絶対パス | 上と同じ不具合（相対のまま `cd $here` の後で読まれる） |
 | 規則のパスに `&`・`@` があると log の置き換えが崩れる（sed） | 文字どおり置き換える | 崩れた字を写す理由が無い |
 | socket の長さを `${#socket}`（locale しだいで字数）で 100 と比べる | バイトで 100 と比べる | Unix socket の上限はバイト |
 | cache の鍵の `wc -c` の字が mac では `" %7d"` | 全 OS で `%d` | 並べて使う期間が無い。**切り替えた直後に flix.jar・shim の hash を 1 回計算し直し（約 100 ms）、engine.jar を 1 回組み直す（数秒〜十数秒）** |

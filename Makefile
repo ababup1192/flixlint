@@ -4,6 +4,7 @@
 # 型検査もここで一緒に済む: 規則のエンジン（src/Flixlint*.flix）は生成物の Names.flix が揃って初めて
 # コンパイルできるので、fixture を 1 回通す事がエンジンの型検査そのものになる。
 test:
+	dash -n bin/flixlint
 	test/run.sh
 
 # 名前解決の直後の AST（Java の instance method の呼び出しが見えない代わりに数倍速い）でも同じ報告になる事。

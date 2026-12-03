@@ -18,6 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go/go.mod
+
       # WhyNot: setup-java を scala-cli-setup より後に置く（ci.yml と同じ。JAVA_HOME を 21 にする）。
       - uses: VirtusLab/scala-cli-setup@v1.17.1
 
@@ -45,6 +49,16 @@ jobs:
             test "${GITHUB_REF_NAME}" = main || { echo "run it on main, not ${GITHUB_REF_NAME}" >&2; exit 1; }
           fi
           echo "name=$want" >> "$GITHUB_OUTPUT"
+
+      # 利用側（flix_game_engine）は go.mod で github.com/ababup1192/flixlint/go を go/v<版> の tag で引く。
+      # Go の module は subdirectory の tag（go/v0.10.0）でしか版が付かないので、v<版> の release と同じ commit に在る事を出す前に確かめる。
+      # tag が無ければ push 前に気づけるよう、ここで止めて言う。
+      - name: Check the Go module tag
+        run: |
+          ver="${{ steps.ver.outputs.flixlint }}"
+          want="$(git ls-remote --tags origin "refs/tags/go/v$ver^{}" "refs/tags/go/v$ver" | awk 'END { print $1 }')"
+          test -n "$want" || { echo "tag go/v$ver is not on origin: git tag go/v$ver $GITHUB_SHA && git push origin go/v$ver" >&2; exit 1; }
+          test "$want" = "$GITHUB_SHA" || { echo "tag go/v$ver is at $want but this run is $GITHUB_SHA" >&2; exit 1; }
 
       - name: Download flix.jar
         run: |

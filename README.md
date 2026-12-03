@@ -50,7 +50,10 @@ git submodule add https://github.com/ababup1192/flixlint.git flixlint
 
 The project to lint is an ordinary Flix project; an empty one is `java -jar flix.jar init` in an empty directory.
 
-You need a JDK and the Flix compiler jar of the version in `flix.toml` (`flix = "0.80.0"`). Download `flix.jar`
+You need **Go 1.26.5 or newer** (`go/go.mod`; `bin/flixlint` is a small `sh` that builds `build/go/flixlint` from `go/launch` and
+`go/cmd/flixlint` on first use and whenever they change, with no outside dependency, so it builds offline), a JDK, and the
+Flix compiler jar of the version in `flix.toml` (`flix = "0.80.0"`). The launcher does not need bash: the `sh` is only the
+build step, and the built `build/go/flixlint` (`.exe` on Windows) can be called directly. Download `flix.jar`
 from [Flix's GitHub releases](https://github.com/flix/flix/releases) and pass it with `--flix-jar` or `FLIX_JAR`;
 with neither, `bin/flix-jar` takes the `share/java/flix/flix.jar` next to the `flix` on `PATH`.
 
@@ -64,6 +67,7 @@ internal AST, so one jar per Flix version serves every machine and every project
 make test            # lint test/fixture and examples/, diff the reports against test/expected*.txt
 make test-resolved   # the same at the resolved stage
 make shim            # rebuild build/flixlint-shim.jar
+make test-go         # go vet and go test for go/ (the launcher in go/launch included; no JVM)
 ```
 
 `make test` is also the type check of the rule engine: `src/Flixlint*.flix` only compiles together with a generated
@@ -382,7 +386,7 @@ instead of with `grep`:
 
 The first question builds the index (`build/refactor/spans-resolved.tsv`, a few seconds to a minute); later questions
 answer from it in well under a second, and files edited since are read from their current text. Both tools need
-Go 1.26 or newer; the wrappers build `build/go/<tool>` on first use. A host such as a game engine can embed
+Go 1.26.5 or newer; the wrappers build `build/go/<tool>` on first use. A host such as a game engine can embed
 `go/refactor` and plug in its own conventions with `refactor.SetHost`.
 
 ## Spans
@@ -552,9 +556,11 @@ its tests.
 ```
 flix.toml                    the package metadata (version, repository, the Flix version the shim is compiled against)
 LICENSE.md                   Apache-2.0
-.github/workflows/ci.yml     make test and make test-resolved on the Flix release jar
-Makefile                     test / test-resolved / shim / ast-kinds / clean / release
-bin/flixlint                 the command: shim -> facts + Flixlint/Names.flix, engine jar -> violations
+.github/workflows/ci.yml     make test, make test-resolved and make test-go on the Flix release jar; Windows and macOS (no bash) jobs
+Makefile                     test / test-resolved / test-resident / test-go / shim / ast-kinds / clean / release
+bin/flixlint                 the command: a sh that builds and runs go/cmd/flixlint (shim -> facts + Flixlint/Names.flix, engine jar -> violations)
+go/launch                    the launcher as a Go library (Run, Options, Version): arguments, caches, the resident server, the JVM
+go/cmd/flixlint              the executable that go/launch is built into (build/go/flixlint)
 bin/flix-jar                 where the compiler jar is, when neither --flix-jar nor FLIX_JAR says
 shim/Facts.scala             AST -> TSV facts and Flixlint/Names.flix (typed stage, and the resolved stage that stops before the typer)
 shim/Spans.scala             --spans: AST -> the position of every name (README "Spans"), kept out of the facts
@@ -707,7 +713,9 @@ git submodule add https://github.com/ababup1192/flixlint.git flixlint
 
 check される側は普通の Flix のプロジェクト。空の物は、空のディレクトリで `java -jar flix.jar init`。
 
-JDK と、`flix.toml` の版（`flix = "0.80.0"`）の Flix のコンパイラ jar が要る。`flix.jar` は
+**Go 1.26.5 以上**（`go/go.mod`）と JDK と、`flix.toml` の版（`flix = "0.80.0"`）の Flix のコンパイラ jar が要る。
+`bin/flixlint` は小さな `sh` で、`go/launch` と `go/cmd/flixlint` から `build/go/flixlint` を初回とそれらを変えた時に組んで流す
+（外の依存は無いので offline で組める）。bash は要らない: `sh` は組む所だけで、組んだ `build/go/flixlint`（Windows は `.exe`）は直に呼べる。`flix.jar` は
 [Flix の GitHub の release](https://github.com/flix/flix/releases) から取り、`--flix-jar` か `FLIX_JAR` で渡す。
 どちらも無ければ `bin/flix-jar` が、`PATH` の `flix` の隣の `share/java/flix/flix.jar` を取る。
 
@@ -1032,7 +1040,7 @@ spans の索引（上）で、`go/` の 2 つの道具が grep の代わりに�
   `add-field` など。`--apply` までは dry-run。`flix-refactor --help`。
 
 最初の問いで索引（`build/refactor/spans-resolved.tsv`。数秒〜1 分）を作り、その後は 1 秒かからずに答える。索引の後に
-直したファイルは今の字から読む。どちらも Go 1.26 以上が要り、最初に流した時に `build/go/<道具>` を組む。ゲームエンジン
+直したファイルは今の字から読む。どちらも Go 1.26.5 以上が要り、最初に流した時に `build/go/<道具>` を組む。ゲームエンジン
 などの組み込む側は `go/refactor` を取り込み、自前の決まりを `refactor.SetHost` で差し込める。
 
 ## spans（名前の位置）
@@ -1177,9 +1185,11 @@ identity」（後ろに改行は付けない）の SHA-256 の頭 16 字に `.so
 ```
 flix.toml                    パッケージの情報（版・リポジトリ・shim を組む対象の Flix の版）
 LICENSE.md                   Apache-2.0
-.github/workflows/ci.yml     Flix の release の jar で make test と make test-resolved
+.github/workflows/ci.yml     Flix の release の jar で make test・make test-resolved・make test-go。Windows と macOS（bash 無し）の job
 Makefile                     test / test-resolved / shim / ast-kinds / clean / release
-bin/flixlint                 コマンド本体: shim -> facts + Flixlint/Names.flix、エンジンの jar -> 違反
+bin/flixlint                 コマンド本体: go/cmd/flixlint を組んで流す sh（shim -> facts + Flixlint/Names.flix、エンジンの jar -> 違反）
+go/launch                    Go の library としての launcher（Run・Options・Version）: 引数・cache・常駐の server・JVM
+go/cmd/flixlint              go/launch を実行ファイルにした物（build/go/flixlint）
 bin/flix-jar                 --flix-jar も FLIX_JAR も無い時の、コンパイラの jar の在り処
 shim/Facts.scala             AST -> TSV の facts と Flixlint/Names.flix（typed の段と、typer の手前で止まる resolved の段）
 shim/Spans.scala             --spans: AST -> 名前の位置の索引（「spans（名前の位置）」）。facts には入れない

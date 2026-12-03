@@ -70,3 +70,17 @@ worktree は `/Users/abab/Desktop/flixlint-goport`、branch は `ababup1192/go-l
 - golden の `openSocket` は `os.Chdir` を使う（test は並べない）。
 - macOS の `/usr/bin/java` は JDK の無い入口（「Unable to locate a Java Runtime」で 1）。test の PATH に `/usr/bin` を入れる時は偽の java を先に置く。
 - この担当は JVM を 1 本も残していない（段 0 の測りの 1 本だけ。終わったのを確かめた）。
+
+## 担当 2 の追記（段 4・5: JVM のテストと CI・文書）
+
+済み:
+- `make test`・`make test-resolved`・`make test-resident` は新しい `bin/flixlint`（sh → Go）で全部緑。Go 側の直しは要らなかった（テストも緩めていない）。
+  PATH が bash 3.2・python 3.9 を先に引くので、nix の bash 5.3 を先にした PATH（`/etc/profiles/per-user/abab/bin:/run/current-system/sw/bin`＋devbox の bin）と、
+  最後の確かめの PATH（`build/b32`＝java と go の symlink だけの dir ＋ `/usr/bin:/bin`、bash 3.2.57）の両方で通した。
+  `/usr/bin/java` は JDK の無い入口なので、java の symlink の dir を前に置く。
+- `test/check-nobash.sh FLIX_JAR SHIM_JAR` を足した（PATH に java しか無い状態で `build/go/flixlint` を直に呼ぶ fixture 1 本）。macOS の job が使う。
+- ci.yml: 全 job に setup-go・test の job に `make test-go`・windows に pwsh 直の step・macos の job。release.yml: setup-go と `git ls-remote` の tag 照合。
+- Makefile の test に `dash -n bin/flixlint`・README（英・日）に Go 1.26.5 以上と go/launch・計画 §3.3 に 1 行。
+- CI は動かしていない（push が無い）。YAML は ruby の YAML で構文だけ確かめた。pwsh の step は未実行（Windows が無い）。
+
+残り: 次の担当は engine の段 6 と、上の「次の段」の 3・4（測り）。CI の初回の赤は push 後に見る（特に pwsh の step と macos の job）。
