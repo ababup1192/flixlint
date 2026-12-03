@@ -151,6 +151,8 @@ jobs:
           }
           Check 'examples' 'rules.flix' 'expected-examples.txt'
           Check 'test\fixture' 'rules\rules.flix' 'expected.txt'
+          # WhyNot: 素で抜けない。lint はわざと exit 1 で終わり、runner の pwsh の包みが最後の $LASTEXITCODE を step の結果にする。
+          exit 0
 
   # Unix の道具（bash・shasum・sed）に頼らず Go だけで動く事を、bash 3.2 の入った macOS で見る。
   # WhyNot: test/run.sh は流さない。bash の配列で書かれていて 3.2 の下では流せず、macOS の runner は時間が約 10 倍に数えられる。
