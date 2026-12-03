@@ -22,13 +22,13 @@ jobs:
         with:
           go-version-file: go/go.mod
 
-      # WhyNot: setup-java を scala-cli-setup より後に置く（ci.yml と同じ。JAVA_HOME を 21 にする）。
-      - uses: VirtusLab/scala-cli-setup@v1.17.1
-
+      # WhyNot: scala-cli に JDK を取らせない（ci.yml と同じ。JAVA_HOME の 21 を使わせる）。
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
+
+      - uses: ./.github/actions/setup-scala-cli
 
       - name: Read the versions from flix.toml
         id: ver

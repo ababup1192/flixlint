@@ -1,0 +1,36 @@
+name: setup-scala-cli
+description: devbox.lock の版の scala-cli を GitHub の release から入れ、shim の依存（coursier のキャッシュ）も保つ
+
+runs:
+  using: composite
+  steps:
+    - name: Read the scala-cli version from devbox.lock
+      id: ver
+      shell: bash
+      run: echo "version=$(jq -r '.packages["scala-cli@latest"].version' devbox.lock)" >> "$GITHUB_OUTPUT"
+
+    # WhyNot: scala-cli-setup を使わない。中の cs install が Maven Central の maven-metadata.xml（最新版を聞く問い合わせ）
+    # を引き、429 で落ちる。キャッシュでは防げない。release の asset は版ごとに不変。
+    - name: Cache scala-cli
+      uses: actions/cache@v6
+      with:
+        path: ~/.local/bin/scala-cli
+        key: scala-cli-${{ steps.ver.outputs.version }}-linux-x64
+
+    - name: Install scala-cli
+      shell: bash
+      run: |
+        mkdir -p ~/.local/bin
+        test -x ~/.local/bin/scala-cli || {
+          curl -fsSL "https://github.com/VirtusLab/scala-cli/releases/download/v${{ steps.ver.outputs.version }}/scala-cli-x86_64-pc-linux.gz" \
+            | gzip -d > ~/.local/bin/scala-cli
+          chmod +x ~/.local/bin/scala-cli
+        }
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    # WhyNot: scala-cli のキャッシュ（~/.cache/scalacli）は入れない。shim の依存の jar は coursier 側にある。
+    - name: Cache shim dependencies
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/coursier
+        key: coursier-${{ hashFiles('shim/**', 'flix.toml') }}
