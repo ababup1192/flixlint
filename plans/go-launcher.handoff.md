@@ -129,4 +129,13 @@ bash 3.2 だけの PATH（`build/b32` の java と go の symlink ＋ `/usr/bin:
 
 ### 測り（偽の java の下・中央値・捨て 3 回＋20 回・M 系 Mac）
 
-測りの数は engine 担当の報告にまとめた（このメモの計画 §6 の表の「後」の欄）。
+偽の java（何もせず 0 で抜ける Go の実行ファイル）の下。before は bash 5.3 で v0.9.2 の bash の flixlint。参考: `sh -c :` 3.2 ms・`fge-go --version` 8.5 ms・偽の java 2.4 ms。
+
+| 呼び方 | before（bash） | sh shim → Go | Go 直 | `fge-go flixlint` |
+|---|---|---|---|---|
+| `--version` | 11.7 ms | 12.0 ms | 2.9 ms | 8.3 ms |
+| 索引 | 70.4 ms | 15.4 ms | 5.4 ms | 11.1 ms |
+| lint | 98.7 ms | 17.1 ms | 7.4 ms | 13.2 ms |
+
+- lint-flixlint 全体（templates/hd2d-starter・偽の java・prepare と bin/flix を含む）: 150.4 ms → 58.7 ms。
+- 本物の JVM（1 本ずつ・交互 5 回の中央値・初回は捨て）: test/spans の resolved の索引 1.603 s → 1.533 s、engine の typed の索引（890 ファイル）12.16 s → 12.03 s（−1%）。
