@@ -175,7 +175,7 @@ func TestTwoIndexesMustShareTheSourceKey(t *testing.T) {
 		}
 		return inner(stage, desc, dir, cmd, log)
 	}
-	b := Builder{Root: root, Config: cfg, Flixlint: filepath.Join(root, "flixlint"), Run: run, Log: io.Discard}
+	b := Builder{Root: root, Config: cfg, Launcher: LauncherAt(filepath.Join(root, "flixlint")), Run: run, Log: io.Discard}
 	if _, err := b.LoadAll([]Stage{Resolved, Typed}); err == nil || !strings.Contains(err.Error(), "ソースが変わった") {
 		t.Fatalf("止まるはず: %v", err)
 	}

@@ -1,0 +1,14 @@
+== exit
+0
+== stdout
+java out 0
+== stderr
+flixlint: building the shim
+devbox err 0
+java err 0
+== java
+devbox	<T>/home	run -- scala-cli --power package shim --jar <T>/p/flix.jar --library -o <T>/home/build/flixlint-shim.jar -f	FLIXLINT_ENGINE_ROOT=<T>/none
+java	<T>/p	-Xss32m -XX:MaxRAMPercentage=35 -cp <T>/p/flix.jar:<T>/home/build/flixlint-shim.jar flixlint.Facts --out b/facts --names-out b/engine/src/Flixlint/Names.flix --stage typed --spans out.tsv src	FLIXLINT_ENGINE_ROOT=<T>/none
+== server
+== tree
+home/build/flixlint-shim.jar 04e666aa0980

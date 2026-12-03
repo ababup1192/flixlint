@@ -844,7 +844,7 @@ func loadGenericAst(b Builder, idx *Index, s Stage) (*Ast, *Index, error) {
 			return nil, nil, fmt.Errorf("flixlint が汎用の AST（%s）を書かなかった（flixlint 0.8.0 以上が要る）", rel(b.factsGenericDir()))
 		}
 	}
-	ast, err := LoadAst(b.GenericDir(s), b.Flixlint)
+	ast, err := LoadAst(b.GenericDir(s), b.Launcher.Home)
 	return ast, idx, err
 }
 

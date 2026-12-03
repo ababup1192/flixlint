@@ -1,0 +1,12 @@
+== exit
+4
+== stdout
+== stderr
+flixlint: building the shim
+scala-cli err 1
+flixlint: the shim did not build (scala-cli package shim)
+== java
+scala-cli	<T>/home	--power package shim --jar <T>/p/flix.jar --library -o <T>/home/build/flixlint-shim.jar -f	FLIXLINT_ENGINE_ROOT=<T>/none
+== server
+== tree
+home/build/flixlint-shim.jar 04e666aa0980

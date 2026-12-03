@@ -1,0 +1,23 @@
+== exit
+2
+== stdout
+java out 10
+== stderr
+java err 10
+flixlint: the rules do not compile (rules.flix; the names come from b/engine/src/Flixlint/Names.flix):
+-- Type Error -------------------------------------------------- rules.flix
+flixlint: the whole compiler output is in b/engine/build.log
+== java
+java	<T>/p	-Xss32m -XX:MaxRAMPercentage=35 -cp <T>/p/flix.jar:shim.jar flixlint.Lint --engine b/engine --engine-key <KEY> --out b/facts --names-out b/engine/src/Flixlint/Names.flix --names-of rules.flix --stage typed src	FLIXLINT_DUMP_REL= FLIXLINT_ENGINE_ROOT=<T>/none FLIXLINT_FACTS=b/facts FLIXLINT_HELD= FLIXLINT_LIMITS= FLIXLINT_LIMITS_BASE= FLIXLINT_TIMING= FLIXLINT_TODAY=2026-09-19
+java	<T>/p/b/engine	-Xss32m -XX:MaxRAMPercentage=35 -jar <T>/p/flix.jar build-jar --no-install	FLIXLINT_DUMP_REL= FLIXLINT_ENGINE_ROOT=<T>/none FLIXLINT_FACTS=b/facts FLIXLINT_HELD= FLIXLINT_LIMITS= FLIXLINT_LIMITS_BASE= FLIXLINT_TIMING= FLIXLINT_TODAY=2026-09-19
+== server
+== tree
+p/b/engine/artifact/engine.jar 0163f1eea789
+p/b/engine/build.log 87e3cdee9e5a
+p/b/engine/flix.toml ad88b2ab4828
+p/b/engine/src/Flixlint/Ast.flix 3d117513e9bf
+p/b/engine/src/Flixlint/Engine.flix e4d9a2f15063
+p/b/engine/src/Flixlint.flix 80a2613cb409
+p/b/engine/src/Main.flix 1a0580a94151
+p/b/engine/src/Rules.flix dfaac050cfe6
+p/b/engine/wanted-hash cf945b5236e1

@@ -1,0 +1,8 @@
+== exit
+4
+== stdout
+== stderr
+flixlint: at least one source directory is required
+== java
+== server
+== tree

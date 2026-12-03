@@ -1,0 +1,17 @@
+== exit
+4
+== stdout
+java out 12
+java out 12
+== stderr
+java err 12
+flixlint: the resident server stopped during the run; starting it again
+flixlint: starting the resident server (log: <CACHE>/<SOCK>.log)
+java err 12
+flixlint: the resident server stopped during the run again (log: <CACHE>/<SOCK>.log)
+== java
+java	<T>/p	-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp <T>/p/flix.jar:shim.jar flixlint.Resident client --socket <CACHE>/<SOCK>.sock --root <T>/p --identity flix=12c7fc7feacfbccc577da6c9ee78c1ce3c830462ba8bddffd9e703ecda216e93 shim=e63230e39fc960c1ee6adbefd45490703d40c03f45c460a9f93e8142cd1c5687 --kind spans --out b/facts --names-out b/engine/src/Flixlint/Names.flix --stage resolved --spans out.tsv src	FLIXLINT_ENGINE_ROOT=<T>/none
+java	<T>/p	-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp <T>/p/flix.jar:shim.jar flixlint.Resident client --socket <CACHE>/<SOCK>.sock --root <T>/p --identity flix=12c7fc7feacfbccc577da6c9ee78c1ce3c830462ba8bddffd9e703ecda216e93 shim=e63230e39fc960c1ee6adbefd45490703d40c03f45c460a9f93e8142cd1c5687 --kind spans --wait 60 --out b/facts --names-out b/engine/src/Flixlint/Names.flix --stage resolved --spans out.tsv src	FLIXLINT_ENGINE_ROOT=<T>/none
+== server
+java	<T>/p	-Xss32m -XX:MaxRAMPercentage=35 -cp <T>/p/flix.jar:shim.jar flixlint.Resident server --socket <CACHE>/<SOCK>.sock --root <T>/p --identity flix=12c7fc7feacfbccc577da6c9ee78c1ce3c830462ba8bddffd9e703ecda216e93 shim=e63230e39fc960c1ee6adbefd45490703d40c03f45c460a9f93e8142cd1c5687 --idle-minutes 30 --run-limit 900	FLIXLINT_ENGINE_ROOT=<T>/none
+== tree

@@ -1,0 +1,13 @@
+== exit
+3
+== stdout
+java out 3
+== stderr
+java err 3
+flixlint: the sources do not compile. If they depend on packages that flixlint did not find, name the
+          project with --project-root DIR, or pass them with --pkg lib/github/.../x.fpkg --jar
+          lib/cache/.../y.jar (the compiler unpacks them into lib/ once 'flix check' has run).
+== java
+java	<T>/p	-Xss32m -XX:MaxRAMPercentage=35 -cp <T>/p/flix.jar:shim.jar flixlint.Facts --out b/facts --names-out b/engine/src/Flixlint/Names.flix --stage resolved --spans out.tsv src	FLIXLINT_ENGINE_ROOT=<T>/none
+== server
+== tree

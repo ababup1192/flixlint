@@ -1,0 +1,8 @@
+== exit
+4
+== stdout
+== stderr
+flixlint: --socket-name ROOT IDENTITY
+== java
+== server
+== tree

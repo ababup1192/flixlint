@@ -297,7 +297,7 @@ func rwPlan(t *testing.T, rules ...RewriteRule) (*RewritePlan, string) {
 	t.Helper()
 	tmp := t.TempDir()
 	writeRwAst(t, filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint"))
-	a, err := LoadAst(filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint", "bin", "flixlint"))
+	a, err := LoadAst(filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint"))
 	must(t, err)
 	root := filepath.Join(tmp, "root")
 	must(t, os.MkdirAll(filepath.Join(root, "src"), 0o755))
@@ -385,7 +385,7 @@ func TestRewriteTemplateErrors(t *testing.T) {
 func TestRewriteToHoleMustBeInFrom(t *testing.T) {
 	tmp := t.TempDir()
 	writeRwAst(t, filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint"))
-	a, err := LoadAst(filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint", "bin", "flixlint"))
+	a, err := LoadAst(filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint"))
 	must(t, err)
 	_, err = PlanRewrite(a, &reshapeSources{root: tmp, m: map[string]string{}}, RewriteQuery{Rules: []RewriteRule{{From: "$x != None", To: "f($y)"}}})
 	if err == nil || !strings.Contains(err.Error(), "$y") {
@@ -398,7 +398,7 @@ func TestLoadAstRefusesOtherSchema(t *testing.T) {
 	writeRwAst(t, filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint"))
 	meta := filepath.Join(tmp, "generic", "meta.txt")
 	must(t, os.WriteFile(meta, []byte("format=1\nstage=typed\nschemaHash=ffff\n"), 0o644))
-	if _, err := LoadAst(filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint", "bin", "flixlint")); err == nil || !strings.Contains(err.Error(), "schemaHash") {
+	if _, err := LoadAst(filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint")); err == nil || !strings.Contains(err.Error(), "schemaHash") {
 		t.Fatalf("別の版の shim の列を読んだ: %v", err)
 	}
 }

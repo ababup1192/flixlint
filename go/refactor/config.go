@@ -121,8 +121,36 @@ func abs(root, p string) string {
 	return filepath.Join(root, p)
 }
 
+// Launcher は索引と lint を流す flixlint の起こし方。
+type Launcher struct {
+	// Cmd は頭の argv（bin/flixlint なら [パス]、ホストが自分の中の launcher を使うなら [自分, "flixlint", "--home", Home, …]）。
+	Cmd []string
+	// Home はその flixlint のソースの置き場（shim/*.scala・shim/AstNames.scala・flix.toml・bin/flix-jar）。
+	Home string
+}
+
+// LauncherAt は bin/flixlint のパスから Launcher を作る（Home は symlink を辿った物の親の親）。
+func LauncherAt(path string) Launcher {
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		real = path
+	}
+	return Launcher{Cmd: []string{path}, Home: filepath.Dir(filepath.Dir(real))}
+}
+
+// String は人に見せる字（頭の argv を空白でつなぐ）。
+func (l Launcher) String() string { return strings.Join(l.Cmd, " ") }
+
 // FindFlixlint は bin/flixlint を探す: --flixlint → FGE_FLIXLINT → FLIXLINT_BIN（bin/flix-search などが渡す）→ 設定の flixlint → 根の flixlint/bin/flixlint → PATH。
-func FindFlixlint(root, flag string, c Config) (string, error) {
+func FindFlixlint(root, flag string, c Config) (Launcher, error) {
+	p, err := findFlixlintPath(root, flag, c)
+	if err != nil {
+		return Launcher{}, err
+	}
+	return LauncherAt(p), nil
+}
+
+func findFlixlintPath(root, flag string, c Config) (string, error) {
 	var tried []string
 	for _, p := range []string{flag, os.Getenv("FGE_FLIXLINT"), os.Getenv("FLIXLINT_BIN"), abs(root, c.Flixlint), filepath.Join(root, "flixlint", "bin", "flixlint")} {
 		if p == "" {
@@ -149,7 +177,7 @@ func FindFlixlint(root, flag string, c Config) (string, error) {
 // 見つからなければ ""（flixlint に任せる）。
 //
 // WhyNot: flixlint に黙って任せないのは、索引の鍵に jar を入れるため（PATH の flix が替わっても古い索引を使わない）。
-func FindFlixJar(root, flixlint string, c Config) string {
+func FindFlixJar(root string, fl Launcher, c Config) string {
 	for _, p := range []string{abs(root, c.FlixJar), os.Getenv("FLIX_JAR")} {
 		if p != "" {
 			if info, err := os.Stat(p); err == nil && !info.IsDir() {
@@ -160,8 +188,8 @@ func FindFlixJar(root, flixlint string, c Config) string {
 	if dir := hostEngineDir(root, "bin/flix.jar"); dir != "" {
 		return abs(root, filepath.Join(dir, "bin", "flix.jar"))
 	}
-	if real, err := filepath.EvalSymlinks(flixlint); err == nil {
-		if b, err := exec.Command(filepath.Join(filepath.Dir(real), "flix-jar")).Output(); err == nil {
+	if fl.Home != "" {
+		if b, err := exec.Command(filepath.Join(fl.Home, "bin", "flix-jar")).Output(); err == nil {
 			if p := strings.TrimSpace(string(b)); p != "" {
 				return p
 			}

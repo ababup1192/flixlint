@@ -1,0 +1,8 @@
+== exit
+4
+== stdout
+== stderr
+flixlint: shim jar not found: nope.jar
+== java
+== server
+== tree

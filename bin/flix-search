@@ -6,6 +6,6 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 exe="$here/build/go/flix-search"
 if [ ! -x "$exe" ] || [ -n "$(find "$here/go" -name '*.go' -newer "$exe" -print -quit)" ] || [ "$here/go/go.mod" -nt "$exe" ]; then
   mkdir -p "$here/build/go"
-  (cd "$here/go" && go build -o "$exe" ./cmd/flix-search)
+  (cd "$here/go" && go build -o "$exe.$$" ./cmd/flix-search) && mv -f "$exe.$$" "$exe"
 fi
 FLIXLINT_BIN="${FLIXLINT_BIN:-$here/bin/flixlint}" exec "$exe" "$@"

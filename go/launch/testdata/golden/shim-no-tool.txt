@@ -1,0 +1,10 @@
+== exit
+4
+== stdout
+== stderr
+flixlint: the shim is not built and scala-cli was not found.
+          install scala-cli (flixlint's devbox.json has it), or pass a prebuilt jar with
+          --shim JAR / FLIXLINT_SHIM=JAR (the release has flixlint-shim-<flix version>.jar).
+== java
+== server
+== tree

@@ -90,7 +90,7 @@ func (b Builder) UnusedUses() ([]UseFinding, error) {
 	if err := os.WriteFile(rules, []byte(unusedUseRules), 0o644); err != nil {
 		return nil, err
 	}
-	cmd := []string{b.Flixlint}
+	cmd := append([]string{}, b.Launcher.Cmd...)
 	if versionAtLeast(b.version(), MinFlixlint) {
 		cmd = append(cmd, "--resident")
 	}

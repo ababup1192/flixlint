@@ -187,7 +187,7 @@ func fakeRunner(calls *int) Runner {
 }
 
 func builder(root string, calls *int) Builder {
-	return Builder{Root: root, Config: defaults(), Flixlint: filepath.Join(root, "flixlint"), Run: fakeRunner(calls), Log: io.Discard}
+	return Builder{Root: root, Config: defaults(), Launcher: LauncherAt(filepath.Join(root, "flixlint")), Run: fakeRunner(calls), Log: io.Discard}
 }
 
 func TestLoadReusesTheIndexWhileTheSourcesAreTheSame(t *testing.T) {

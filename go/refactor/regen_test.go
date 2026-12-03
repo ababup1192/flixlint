@@ -101,7 +101,7 @@ func TestRegenIndex(t *testing.T) {
 	if *regenCheck {
 		return
 	}
-	if v := strings.Fields(flixlintVersion(flixlint)); len(v) > 0 {
+	if v := strings.Fields(flixlintVersion(LauncherAt(flixlint))); len(v) > 0 {
 		re := regexp.MustCompile(`"flixlint": "[^"]*"`)
 		out := re.ReplaceAll(raw, []byte(`"flixlint": "`+v[len(v)-1]+`"`))
 		if err := os.WriteFile(filepath.Join("testdata", "regen.json"), out, 0o644); err != nil {

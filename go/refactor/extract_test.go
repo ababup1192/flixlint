@@ -100,7 +100,7 @@ func genRoot(t *testing.T, g genAst) (*Ast, *reshapeSources, string) {
 	t.Helper()
 	tmp := t.TempDir()
 	writeGenAst(t, filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint"), g)
-	a, err := LoadAst(filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint", "bin", "flixlint"))
+	a, err := LoadAst(filepath.Join(tmp, "generic"), filepath.Join(tmp, "flixlint"))
 	must(t, err)
 	root := filepath.Join(tmp, "root")
 	must(t, os.MkdirAll(filepath.Dir(filepath.Join(root, g.file)), 0o755))

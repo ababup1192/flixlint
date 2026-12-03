@@ -212,7 +212,7 @@ type Runner func(stage Stage, desc, dir string, cmd []string, log string) int
 type Builder struct {
 	Root     string
 	Config   Config
-	Flixlint string // 解決済みの bin/flixlint
+	Launcher Launcher // 解決済みの flixlint の起こし方
 	FlixJar  string // 解決済みの flix.jar（空なら flixlint に任せる）
 	FlixHint string // flix.jar の版が flix.toml と違う時の直し方（索引が落ちた時に出す）
 	Run      Runner
@@ -274,7 +274,7 @@ func (b Builder) Load(s Stage) (*Index, error) {
 			what += "・adds=" + strings.Join(b.NeedAdds, ",")
 		}
 		return nil, &IndexError{
-			Msg:     fmt.Sprintf("索引を作れません: 使っている flixlint は %s（%s）。この操作は flixlint %s 以上（%s）が要る", lastField(v), b.Flixlint, min, what),
+			Msg:     fmt.Sprintf("索引を作れません: 使っている flixlint は %s（%s）。この操作は flixlint %s 以上（%s）が要る", lastField(v), b.Launcher, min, what),
 			NextWhy: fmt.Sprintf("submodule の flixlint を %s 以上へ上げる（エンジンの追随と同じコミットで）か、--flixlint・FGE_FLIXLINT で名指しする", min),
 		}
 	}
@@ -289,7 +289,7 @@ func (b Builder) Load(s Stage) (*Index, error) {
 	// WhyNot: 1 回きりの JVM にしない。typed の索引は JVM に 4〜5 GB を取り、lint の server と並べると 2 本になる。
 	// build ディレクトリは走行ごとの引数なので、lint と分けたままでよい（同じ server を使う）。
 	// WhyNot: 版が読めない時は付けない（flixlint でない物・古い版の常駐は build ディレクトリごとに別の JVM になる）。
-	cmd := []string{b.Flixlint}
+	cmd := append([]string{}, b.Launcher.Cmd...)
 	if versionAtLeast(v, MinFlixlint) {
 		cmd = append(cmd, "--resident")
 	}
@@ -449,7 +449,7 @@ func (b Builder) indexError(s Stage, code int, log string) *IndexError {
 		return &IndexError{Msg: fmt.Sprintf("索引を作れません: flixlint の終了コード 4（呼び方か環境の誤り）。使っている flixlint（%s・%s）が --spans を知らない時もこれになります。"+
 			"この道具には flixlint %s 以上が要ります（--spans と索引の形 2）。submodule なら git -C flixlint fetch して %s 以上へ上げ、"+
 			"別の場所の物は --flixlint か refactor.local.json の flixlint で名指ししてください。上の flixlint の出力に flix check とあれば依存（lib/）が無いので make check を 1 度",
-			b.Flixlint, flixlintVersion(b.Flixlint), MinFlixlint, MinFlixlint)}
+			b.Launcher, flixlintVersion(b.Launcher), MinFlixlint, MinFlixlint)}
 	}
 	return &IndexError{Msg: fmt.Sprintf("索引を作れません: flixlint の終了コード %d", code)}
 }
@@ -640,7 +640,8 @@ func (b Builder) envKey() string {
 			fmt.Fprintf(h, "flix.jar %s %d %d\n", b.FlixJar, info.Size(), info.ModTime().Unix())
 		}
 	}
-	for _, p := range shimFiles(b.Flixlint) {
+	fmt.Fprintf(h, "launcher %s\n", launcherName(b.Launcher))
+	for _, p := range shimFiles(b.Launcher.Home) {
 		data, err := os.ReadFile(p)
 		if err != nil {
 			continue
@@ -685,17 +686,24 @@ func logOr(w io.Writer) io.Writer {
 	return w
 }
 
-// shimFiles は flixlint の版を表すファイル: 前面の bin/flixlint と shim/*.scala と flix.toml（version）。
-func shimFiles(flixlint string) []string {
-	out := []string{flixlint}
-	real, err := filepath.EvalSymlinks(flixlint)
-	if err != nil {
-		return out
+// shimFiles は flixlint の版を表すファイル: Home の shim/*.scala と flix.toml（version）。
+// WhyNot: 前面の実行ファイルの中身を鍵に入れない — ホストの launcher（数十 MB の実行ファイル）を毎回読み、組み直すたびに全部の索引を作り直す事になる。
+// 索引の形を決めるのは shim と版で、起こし方ではない。
+func shimFiles(home string) []string {
+	if home == "" {
+		return nil
 	}
-	home := filepath.Dir(filepath.Dir(real))
 	scala, _ := filepath.Glob(filepath.Join(home, "shim", "*.scala"))
 	sort.Strings(scala)
-	return append(append(out, scala...), filepath.Join(home, "flix.toml"))
+	return append(scala, filepath.Join(home, "flix.toml"))
+}
+
+// launcherName は鍵に入れる起こし方の名前（頭の実行ファイルの名前だけ。置き場や旗は入れない）。
+func launcherName(l Launcher) string {
+	if len(l.Cmd) == 0 {
+		return ""
+	}
+	return filepath.Base(l.Cmd[0])
 }
 
 // flixFiles は dirs の下の .flix を根からの相対で返す（名前の順）。symlink の先も辿る（engine の src は symlink 集）。
@@ -763,9 +771,9 @@ const MinFlixlint = "0.8.6"
 // version は使う flixlint の版（Builder.Version があればそれ。テストが差し替える）。
 func (b Builder) version() string {
 	if b.Version != nil {
-		return b.Version(b.Flixlint)
+		return b.Version(b.Launcher.String())
 	}
-	return flixlintVersion(b.Flixlint)
+	return flixlintVersion(b.Launcher)
 }
 
 // versionAtLeast は版の答え（「flixlint 0.7.1」・「0.7.1-rc1」）が min 以上か。版が読めなければ false。
@@ -818,8 +826,11 @@ func versionNums(v string) ([3]int, bool) {
 }
 
 // flixlintVersion は `flixlint --version` の答え（読めなければ「版は読めない」）。
-func flixlintVersion(flixlint string) string {
-	b, err := exec.Command(flixlint, "--version").Output()
+func flixlintVersion(l Launcher) string {
+	if len(l.Cmd) == 0 {
+		return "版は読めない"
+	}
+	b, err := exec.Command(l.Cmd[0], append(l.Cmd[1:], "--version")...).Output()
 	if err != nil {
 		return "版は読めない"
 	}

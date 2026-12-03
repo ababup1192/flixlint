@@ -234,6 +234,8 @@ type Options struct {
 	Version func(flixlint string) string
 	// Shared は make check（checkd の server の道）と同じ常駐で索引を作るための値（空なら flixlint の既定の jar とヒープ）。
 	Shared Shared
+	// Launcher があれば flixlint を探さずにこれで流す（ホストが自分の中の launcher を使う時。nil なら FindFlixlint）。
+	Launcher *Launcher
 }
 
 // Shared は checkd の常駐と同じ flix.jar・shim の jar・ヒープ・寿命（同じ jar なら identity が同じで常駐は 1 本）。
@@ -798,8 +800,10 @@ func runOp(out, errOut *strings.Builder, root string, rest []string, o Options) 
 	if a.op == "verify" {
 		return verifyRun(out, root, cfg, a, o)
 	}
-	fl, err := FindFlixlint(root, a.flixlint, cfg)
-	if err != nil {
+	var fl Launcher
+	if o.Launcher != nil {
+		fl = *o.Launcher
+	} else if fl, err = FindFlixlint(root, a.flixlint, cfg); err != nil {
 		fmt.Fprintf(errOut, "refactor: %v\n", err)
 		return 2
 	}
@@ -823,7 +827,7 @@ func runOp(out, errOut *strings.Builder, root string, rest []string, o Options) 
 		shared.FlixJar = jar.Jar
 		os.Setenv("FLIX_JAR", jar.Jar)
 	}
-	b := Builder{Root: root, Config: cfg, Flixlint: fl, FlixJar: jar.Jar, FlixHint: jar.Mismatch, Run: o.Run, Log: o.Log, Rebuild: a.rebuild, Verbose: a.verbose, Version: o.Version, Shared: shared, NeedAdds: need}
+	b := Builder{Root: root, Config: cfg, Launcher: fl, FlixJar: jar.Jar, FlixHint: jar.Mismatch, Run: o.Run, Log: o.Log, Rebuild: a.rebuild, Verbose: a.verbose, Version: o.Version, Shared: shared, NeedAdds: need}
 	if b.Log == nil {
 		b.Log = os.Stderr
 	}

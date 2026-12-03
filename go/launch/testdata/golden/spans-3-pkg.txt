@@ -1,0 +1,10 @@
+== exit
+3
+== stdout
+java out 3
+== stderr
+java err 3
+== java
+java	<T>/p	-Xss32m -XX:MaxRAMPercentage=35 -cp <T>/p/flix.jar:shim.jar flixlint.Facts --out b/facts --names-out b/engine/src/Flixlint/Names.flix --stage resolved --spans out.tsv --pkg x.fpkg --jar y.jar src	FLIXLINT_ENGINE_ROOT=<T>/none
+== server
+== tree

@@ -108,7 +108,7 @@ type Ast struct {
 }
 
 // LoadAst は dir（facts/generic の写し）を読む。flixlint は flixlint の前面（shim/AstNames.scala を探す）。
-func LoadAst(dir, flixlint string) (*Ast, error) {
+func LoadAst(dir, home string) (*Ast, error) {
 	meta, err := readLines(filepath.Join(dir, "meta.txt"))
 	if err != nil {
 		return nil, fmt.Errorf("汎用の AST（%s）が無い: %v", rel(dir), err)
@@ -122,7 +122,7 @@ func LoadAst(dir, flixlint string) (*Ast, error) {
 	if kv["format"] != "1" {
 		return nil, fmt.Errorf("汎用の AST の形の版が %q（読めるのは 1）", kv["format"])
 	}
-	names, err := loadAstNames(flixlint)
+	names, err := loadAstNames(home)
 	if err != nil {
 		return nil, err
 	}
@@ -260,14 +260,10 @@ var (
 	astNamesString = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"`)
 )
 
-// loadAstNames は flixlint の shim/AstNames.scala（make ast-kinds の生成物）から、種類・欄・葉の名前の番号の順を読む。
-func loadAstNames(flixlint string) (astNames, error) {
+// loadAstNames は flixlint の Home の shim/AstNames.scala（make ast-kinds の生成物）から、種類・欄・葉の名前の番号の順を読む。
+func loadAstNames(home string) (astNames, error) {
 	var n astNames
-	real, err := filepath.EvalSymlinks(flixlint)
-	if err != nil {
-		real = flixlint
-	}
-	path := filepath.Join(filepath.Dir(filepath.Dir(real)), "shim", "AstNames.scala")
+	path := filepath.Join(home, "shim", "AstNames.scala")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return n, fmt.Errorf("flixlint の shim/AstNames.scala が読めない（汎用の AST の欄の名前の番号が要る。flixlint 0.8.0 以上）: %v", err)

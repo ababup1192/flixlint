@@ -1,0 +1,8 @@
+== exit
+0
+== stdout
+flixlint 0.10.0
+== stderr
+== java
+== server
+== tree

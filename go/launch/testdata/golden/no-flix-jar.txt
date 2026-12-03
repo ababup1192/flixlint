@@ -1,0 +1,10 @@
+== exit
+4
+== stdout
+== stderr
+flix.jar not found. Pass it with FLIX_JAR=/path/to/flix.jar (or --flix-jar JAR).
+Download flix.jar from https://github.com/flix/flix/releases (the version in flix.toml).
+flixlint: --flix-jar JAR (or FLIX_JAR) must point at flix.jar
+== java
+== server
+== tree

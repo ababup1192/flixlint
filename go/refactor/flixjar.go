@@ -148,7 +148,7 @@ func flixJarCandidates(want string) []string {
 }
 
 // ChooseFlixJar は使う flix.jar を決める。shared は make check の常駐の jar（空なら無し）。
-func ChooseFlixJar(root, flixlint string, c Config, shared string) FlixJarChoice {
+func ChooseFlixJar(root string, fl Launcher, c Config, shared string) FlixJarChoice {
 	jar, from := "", ""
 	switch {
 	case c.FlixJar != "" && isFileAt(abs(root, c.FlixJar)):
@@ -158,7 +158,7 @@ func ChooseFlixJar(root, flixlint string, c Config, shared string) FlixJarChoice
 	case shared != "":
 		jar, from = shared, "make check の常駐の jar"
 	default:
-		jar, from = FindFlixJar(root, flixlint, c), "engine の bin/flix.jar か PATH の flix"
+		jar, from = FindFlixJar(root, fl, c), "engine の bin/flix.jar か PATH の flix"
 	}
 	want := wantedFlix(root)
 	if want == "" || jar == "" {

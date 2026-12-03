@@ -36,7 +36,7 @@ func TestChooseFlixJarPicksTheJarOfTheTomlVersion(t *testing.T) {
 	touch(t, filepath.Join(engines, "0.55.1", "engine_full", "flix.toml"), "flix = \"0.78.0\"\n")
 	flixJarStub(t, map[string]string{old: "0.77.0", a: "0.78.0", b: "0.78.0"}, nil, engines)
 	t.Setenv("FLIX_JAR", "")
-	c := ChooseFlixJar(root, "", Config{}, old)
+	c := ChooseFlixJar(root, Launcher{}, Config{}, old)
 	if !c.Picked || c.Jar != b || !strings.Contains(c.Note, "make check の常駐の jar（"+old+"）は 0.77.0") {
 		t.Fatalf("%+v", c)
 	}
@@ -50,7 +50,7 @@ func TestChooseFlixJarKeepsTheNamedJarAndSaysHowToFix(t *testing.T) {
 	old := touch(t, filepath.Join(dir, "old", "flix.jar"), "x")
 	flixJarStub(t, map[string]string{old: "0.77.0"}, nil, "")
 	t.Setenv("FLIX_JAR", old)
-	c := ChooseFlixJar(root, "", Config{}, "")
+	c := ChooseFlixJar(root, Launcher{}, Config{}, "")
 	ie := Builder{FlixHint: c.Mismatch}.indexError(Resolved, 4, "")
 	if c.Picked || c.Jar != old || !strings.Contains(ie.Msg, "使っている flix は 0.77.0（"+old+"・FLIX_JAR）・このプロジェクトの flix.toml は 0.78.0。FLIX_JAR を flix 0.78.0 の jar に替える") {
 		t.Fatalf("%+v\n%s", c, ie.Msg)

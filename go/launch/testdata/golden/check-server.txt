@@ -1,0 +1,10 @@
+== exit
+0
+== stdout
+java out 0
+== stderr
+java err 0
+== java
+java	<T>/p	-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp <T>/p/flix.jar:shim.jar flixlint.Resident client --socket <CACHE>/<SOCK>.sock --root <T>/p --identity flix=12c7fc7feacfbccc577da6c9ee78c1ce3c830462ba8bddffd9e703ecda216e93 shim=e63230e39fc960c1ee6adbefd45490703d40c03f45c460a9f93e8142cd1c5687 --kind check	FLIXLINT_ENGINE_ROOT=<T>/none
+== server
+== tree
